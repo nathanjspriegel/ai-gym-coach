@@ -2,32 +2,33 @@ import streamlit as st
 import pandas as pd
 from agent import get_agent
 from langchain_core.messages import HumanMessage
-
-FILE_PATH = "data/exercise_log.csv"
+from sqlalchemy import select
+from db import engine, WorkoutSet
 
 st.title("AI Gym Coach")
-st.write("Choose exercise from the dropdown to view progress")
 
-df = pd.read_csv(FILE_PATH)
-df['Date'] = pd.to_datetime(df['Date'])
+df = pd.read_sql(select(WorkoutSet), engine, parse_dates=["date"])
 
-exercise_names = df['Exercise'].unique()
-
-exercise = st.selectbox("Pick an exercise", exercise_names)
-days = st.select_slider("Time range (days)", [7, 30, 90, 365, 'All-Time'])
-
-if days == 'All-Time':
-    exercise_rows = df[df['Exercise'] == exercise]
+if df.empty:
+    st.info("No workouts logged yet. Log a set in the chat below")
 else:
-    date_cutoff = pd.Timestamp.today().normalize() - pd.Timedelta(days=days)
-    exercise_rows = df[(df['Exercise'] == exercise) & (df['Date'] >= date_cutoff)]
+    st.write("Choose exercise from the dropdown to view progress")
 
-daily_best = exercise_rows.groupby('Date')['Weight'].max()
+    exercise_names = df["exercise"].unique()
+    exercise = st.selectbox("Pick an exercise", exercise_names)
+    days = st.select_slider("Time range (days)", [7, 30, 90, 365, "All-Time"])
 
-if exercise_rows.empty:
-    st.info("No sets logged in this time range")
-else:
-    st.line_chart(daily_best)
+    if days == "All-Time":
+        exercise_rows = df[df["exercise"] == exercise]
+    else:
+        date_cutoff = pd.Timestamp.today().normalize() - pd.Timedelta(days=days)
+        exercise_rows = df[(df["exercise"] == exercise) & (df["date"] >= date_cutoff)]
+
+    if exercise_rows.empty:
+        st.info("No sets logged in this time range")
+    else:
+        daily_best = exercise_rows.groupby("date")["weight"].max()
+        st.line_chart(daily_best)
 
 if "agent" not in st.session_state:
     st.session_state.agent = get_agent()

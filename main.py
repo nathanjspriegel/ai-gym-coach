@@ -1,13 +1,5 @@
 from langchain_core.messages import HumanMessage
 from agent import get_agent
-from tools import (
-    log_exercise, 
-    get_exercise_names, 
-    get_personal_record, 
-    get_today, 
-    get_workout_history,
-    get_exercise_progress,
-)
 
 def main():
     messages = []
