@@ -7,16 +7,16 @@ _Screenshot shows generated sample data._
 
 ## Features
 
-- **Chat-based logging:** log sets in plain English in a variety of ways instead of filling out forms (e.g. "Just benched 225 x 8" or "315 squat for 9 reps", etc.)
+- **Chat-based logging:** Log sets in plain English in a variety of ways instead of filling out forms (e.g. "Just benched 225 x 8" or "315 squat for 9 reps", etc.)
 - **Custom agent tools:** The AI uses specific tools based on your message:
-  - `log_exercise`: saves a set (exercise, weight, reps)
-  - `get_exercise_names`: lists exercises already logged
-  - `get_personal_record`: finds the heaviest set for an exercise
-  - `get_today`: gets today's date so the agent can work out "yesterday" or "last Friday"
-  - `get_workout_history`: lists every set from a given day
-  - `get_exercise_progress`: shows the best weight per day over a time range
-- **Automatic exercise-name matching:** the agent checks existing names before logging, so "bench" is saved as "Barbell Bench Press" if that name already exists
-- **Progress dashboard:** pick an exercise and a time range (7 days to all-time) to chart your best weight per day
+  - `log_exercise`: Saves a set (exercise, weight, reps)
+  - `get_exercise_names`: Lists exercises already logged
+  - `get_personal_record`: Finds the heaviest set for an exercise
+  - `get_today`: Gets today's date so the agent can work out "yesterday" or "last Friday"
+  - `get_workout_history`: Lists every set from a given day
+  - `get_exercise_progress`: Shows the best weight per day over a time range
+- **Automatic exercise-name matching:** The agent checks existing names before logging, so "bench" is saved as "Barbell Bench Press" if that name already exists
+- **Progress dashboard:** Pick an exercise and a time range (7 days to all-time) to chart your best weight per day
 
 ## Tech Stack
 
