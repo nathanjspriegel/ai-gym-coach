@@ -3,6 +3,8 @@ import csv
 from datetime import date
 import os 
 import pandas as pd
+from sqlalchemy.orm import Session
+from db import engine, WorkoutSet
 
 FILE_PATH = "data/exercise_log.csv"
 
@@ -14,20 +16,9 @@ def log_exercise(name: str, weight: float, reps: int) -> str:
 
     name = name.strip().title()
 
-    exercise_data = [
-        {'Date': date.today(), 'Exercise': name, 'Weight': weight, 'Reps': reps}
-    ]
-
-    file_exists = os.path.exists(FILE_PATH)
-  
-    with open(FILE_PATH, mode='a', newline='', encoding='utf-8') as file:
-        labels = ['Date', 'Exercise', 'Weight', 'Reps']
-        writer = csv.DictWriter(file, fieldnames=labels)
-
-        if not file_exists:
-            writer.writeheader()
-
-        writer.writerows(exercise_data)
+    with Session(engine) as session:
+        session.add(WorkoutSet(date=date.today(), exercise=name, weight=weight, reps=reps))
+        session.commit()
 
     return f"Logged {name}: {weight} x {reps}"
 
