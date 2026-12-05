@@ -5,6 +5,7 @@ import os
 import pandas as pd
 from sqlalchemy.orm import Session
 from db import engine, WorkoutSet
+from sqlalchemy import select
 
 FILE_PATH = "data/exercise_log.csv"
 
@@ -26,17 +27,11 @@ def log_exercise(name: str, weight: float, reps: int) -> str:
 def get_exercise_names() -> str:
     """Get the list of exercise names already logged. Use this before logging to reuse existing names."""
 
-    file_exists = os.path.exists(FILE_PATH)
-    if not file_exists:
+    with Session(engine) as session:
+        names = session.scalars(select(WorkoutSet.exercise).distinct()).all()
+
+    if not names:
         return "No exercises logged yet."
-    
-    with open(FILE_PATH, mode='r', newline='', encoding='utf-8') as file:
-        
-        names = set()
-    
-        reader = csv.DictReader(file)
-        for row in reader:
-            names.add(row['Exercise']) 
 
     return ", ".join(names)
 
