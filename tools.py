@@ -1,13 +1,9 @@
 from langchain.tools import tool
-import csv
-from datetime import date
-import os 
+from datetime import date, timedelta
 import pandas as pd
 from sqlalchemy.orm import Session
 from db import engine, WorkoutSet
 from sqlalchemy import select
-
-FILE_PATH = "data/exercise_log.csv"
 
 @tool
 def log_exercise(name: str, weight: float, reps: int) -> str:
@@ -42,21 +38,17 @@ def get_personal_record(name: str) -> str:
 
     name = name.strip().title()
     
-    file_exists = os.path.exists(FILE_PATH)
-    if not file_exists:
-        return "No exercises logged yet."
-    
-    df = pd.read_csv(FILE_PATH)
+    with Session(engine) as session:
+        pr = session.scalars(
+            select(WorkoutSet)
+            .where(WorkoutSet.exercise == name)
+            .order_by(WorkoutSet.weight.desc())
+        ).first()
 
-    exercise_rows = df[df['Exercise'] == name]
-
-    if exercise_rows.empty:
+    if pr is None:
         return f"No personal record for {name} yet."
 
-    pr_idx = exercise_rows['Weight'].idxmax()
-    pr_row = df.loc[pr_idx]
-
-    return f"Your personal record for {name} is {pr_row['Weight']} lbs for {pr_row['Reps']} reps on {pr_row['Date']}."
+    return f"Your personal record for {name} is {pr.weight} lbs for {pr.reps} reps on {pr.date}."
 
 @tool
 def get_today() -> str:
@@ -72,22 +64,22 @@ def get_workout_history(day: str) -> str:
     The date must be in YYYY-MM-DD format.
     Use get_today to determine dates like 'yesterday' or 'last Friday'."""
 
-    file_exists = os.path.exists(FILE_PATH)
-    if not file_exists:
-        return "No exercises logged yet."
+    try:
+        target = date.fromisoformat(day)
+    except ValueError:
+        return "Date must be in YYYY-MM-DD format."
 
-    df = pd.read_csv(FILE_PATH)
+    with Session(engine) as session:
+        sets = session.scalars(
+            select(WorkoutSet)
+            .where(WorkoutSet.date == target)
+            .order_by(WorkoutSet.id)
+        ).all()
 
-    exercise_rows = df[df['Date'] == day]
-    
-    if exercise_rows.empty:
+    if not sets:
         return f"No workout logged on {day}."
 
-    day_log = []
-    for _, row in exercise_rows.iterrows():
-        day_log.append(f"{row['Exercise']}: {row['Weight']} lbs x {row['Reps']}")
-    
-    return "\n".join(day_log)
+    return "\n".join(f"{s.exercise}: {s.weight} lbs x {s.reps}" for s in sets)
 
 @tool
 def get_exercise_progress(name: str, days: int = 30) -> str:
@@ -95,29 +87,20 @@ def get_exercise_progress(name: str, days: int = 30) -> str:
     Use the exact name from get_exercise_names."""
 
     name = name.strip().title()
+    cutoff = date.today() - timedelta(days=days)
 
-    file_exists = os.path.exists(FILE_PATH)
-    if not file_exists:
-        return "No exercises logged yet."
-    
-    df = pd.read_csv(FILE_PATH)
-    df['Date'] = pd.to_datetime(df['Date'])
+    query = select(WorkoutSet.date, WorkoutSet.weight).where(
+        WorkoutSet.exercise == name,
+        WorkoutSet.date >= cutoff,
+    )
+    df = pd.read_sql(query, engine)
 
-    date_cutoff = pd.Timestamp.today().normalize() - pd.Timedelta(days=days)
-
-    exercise_rows = df[(df['Exercise'] == name) & (df['Date'] >= date_cutoff)]
-    
-    if exercise_rows.empty:
+    if df.empty:
         return f"No {name} logged in the last {days} days."
 
-    daily_best = exercise_rows.groupby('Date')['Weight'].max()
+    daily_best = df.groupby("date")["weight"].max()
 
-    log = []
-
-    for day, weight in daily_best.items():
-        log.append(f"{day.date()}: {weight} lbs")
-
-    return "\n".join(log)
+    return "\n".join(f"{day}: {weight} lbs" for day, weight in daily_best.items())
     
 
 
